@@ -52,6 +52,18 @@ confirm() {
 
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+INSTALLER_MARK="managed by aseprite-installer"
+
+# true when $1 is the symlink or wrapper this installer wrote under prefix $2
+bin_is_ours() {
+    local bin="$1" prefix="$2"
+    if [[ -L "$bin" ]]; then
+        [[ "$(readlink "$bin")" == "$prefix"/* ]]
+    else
+        [[ -f "$bin" ]] && head -c 200 "$bin" | grep -q "$INSTALLER_MARK"
+    fi
+}
+
 run() {
     log_info "$*"
     "$@"

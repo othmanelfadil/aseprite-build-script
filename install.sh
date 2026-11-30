@@ -69,6 +69,29 @@ SOURCE_DIR="$PREFIX/src"
 VERSIONS_DIR="$PREFIX/versions"
 MARKER_FILE="$PREFIX/installed-ref"
 
+link_version() {
+    local version_dir="$1"
+    local bin="$BIN_DIR/aseprite"
+
+    mkdir -p "$BIN_DIR"
+    if [[ -e "$bin" || -L "$bin" ]] && ! bin_is_ours "$bin" "$PREFIX"; then
+        confirm "$bin wasn't installed by this script, replace it?" || die "aborted"
+    fi
+
+    if [[ "$OS_KIND" == "macos" ]]; then
+        # aseprite looks for data/ next to the path it was started from, and macos doesn't resolve symlinks there
+        rm -f "$bin"
+        cat > "$bin" <<EOF
+#!/bin/sh
+# $INSTALLER_MARK
+exec "$version_dir/aseprite" "\$@"
+EOF
+        chmod +x "$bin"
+    else
+        ln -sf "$version_dir/aseprite" "$bin"
+    fi
+}
+
 detect_os
 check_skia_platform
 
@@ -125,8 +148,7 @@ rm -rf "$version_dir"
 mkdir -p "$version_dir"
 cp -a "$build_bin_dir/." "$version_dir/"
 
-mkdir -p "$BIN_DIR"
-ln -sf "$version_dir/aseprite" "$BIN_DIR/aseprite"
+link_version "$version_dir"
 echo "$build_id" > "$MARKER_FILE"
 
 if [[ "$OS_KIND" == "linux" ]]; then
