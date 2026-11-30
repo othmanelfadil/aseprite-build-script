@@ -65,7 +65,7 @@ install_dependencies() {
     case "$PKG_MANAGER" in
         dnf)    run_sudo dnf install -y "${missing[@]}" ;;
         apt)    run_sudo apt-get update && run_sudo apt-get install -y "${missing[@]}" ;;
-        pacman) run_sudo pacman -Sy --needed --noconfirm "${missing[@]}" ;;
+        pacman) run_sudo pacman -S --needed --noconfirm "${missing[@]}" ;;
         zypper) run_sudo zypper install -y "${missing[@]}" ;;
         brew)   run brew install "${missing[@]}" ;;
     esac
@@ -77,6 +77,6 @@ check_clang_version() {
     local ver
     ver=$(clang --version 2>/dev/null | head -n1 | grep -oE '[0-9]+' | head -n1 || echo 0)
     if [[ "${ver:-0}" -lt 12 ]]; then
-        log_warn "clang ${ver} found, aseprite recommend version 12+ (gcc may still work)"
+        log_warn "clang ${ver} found, aseprite recommends version 12+"
     fi
 }

@@ -73,6 +73,7 @@ run_sudo() {
     if [[ "$(id -u)" == "0" ]]; then
         run "$@"
     else
+        has_cmd sudo || die "sudo not found, install these yourself and re-run with --skip-deps: $*"
         log_info "sudo $*"
         sudo "$@"
     fi
