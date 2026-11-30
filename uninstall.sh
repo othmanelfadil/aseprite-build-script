@@ -4,6 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
+source "$SCRIPT_DIR/lib/skia.sh"
 
 PREFIX="${PREFIX:-$HOME/.local/share/aseprite-installer}"
 BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
@@ -28,21 +29,34 @@ fi
 
 confirm "remove aseprite installed via this installer ($PREFIX)?" || die "aborted"
 
-if [[ -L "$BIN_DIR/aseprite" || -f "$BIN_DIR/aseprite" ]]; then
-    rm -f "$BIN_DIR/aseprite"
+bin="$BIN_DIR/aseprite"
+if bin_is_ours "$bin" "$PREFIX"; then
+    rm -f "$bin"
+elif [[ -e "$bin" || -L "$bin" ]]; then
+    log_warn "leaving $bin alone, it wasn't installed by this script"
 fi
 
-rm -f "$HOME/.local/share/applications/aseprite.desktop"
-rm -f "$HOME/.local/share/icons/hicolor/256x256/apps/aseprite.png"
+desktop_file="$HOME/.local/share/applications/aseprite.desktop"
+if grep -qsF "$bin" "$desktop_file"; then
+    rm -f "$desktop_file" "$HOME/.local/share/icons/hicolor/256x256/apps/aseprite.png"
+fi
 
 if [[ -d "$PREFIX/versions" ]]; then
     rm -rf "$PREFIX/versions"
 fi
-rm -f "$PREFIX/installed-ref"
+rm -f "$PREFIX/installed-ref" "$PREFIX/install.log"
 
 if [[ "$PURGE" == "1" ]]; then
     rm -rf "$PREFIX/src"
-    rm -rf "${SKIA_CACHE_DIR:-$HOME/.cache/aseprite-installer/skia}"
+    for link in "$HOME"/deps/skia-*; do
+        if [[ -L "$link" && "$(readlink "$link")" == "$SKIA_CACHE_DIR"/* ]]; then
+            rm -f "$link"
+        fi
+    done
+    rm -rf "$SKIA_CACHE_DIR"
+    rmdir "$(dirname "$SKIA_CACHE_DIR")" 2>/dev/null || true
 fi
+
+rmdir "$PREFIX" 2>/dev/null || true
 
 log_ok "uninstalled"
