@@ -22,6 +22,9 @@ while [[ $# -gt 0 ]]; do
 done
 export ASSUME_YES
 
+PREFIX="$(abs_path "$PREFIX")"
+BIN_DIR="$(abs_path "$BIN_DIR")"
+
 if [[ ! -d "$PREFIX" && ! -L "$BIN_DIR/aseprite" ]]; then
     log_warn "nothing found to uninstall at $PREFIX or $BIN_DIR/aseprite"
     exit 0

@@ -52,6 +52,13 @@ confirm() {
 
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+abs_path() {
+    case "$1" in
+        /*) printf '%s\n' "${1%/}" ;;
+        *) printf '%s/%s\n' "$PWD" "${1%/}" ;;
+    esac
+}
+
 INSTALLER_MARK="managed by aseprite-installer"
 
 # true when $1 is the symlink or wrapper this installer wrote under prefix $2

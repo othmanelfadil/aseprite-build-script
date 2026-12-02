@@ -58,6 +58,9 @@ while [[ $# -gt 0 ]]; do
 done
 export ASSUME_YES VERBOSE
 
+PREFIX="$(abs_path "$PREFIX")"
+BIN_DIR="$(abs_path "$BIN_DIR")"
+
 if [[ "$DO_UNINSTALL" == "1" ]]; then
     uninstall_args=(--prefix "$PREFIX")
     [[ "$ASSUME_YES" == "1" ]] && uninstall_args+=(--yes)
