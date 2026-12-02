@@ -72,6 +72,21 @@ SOURCE_DIR="$PREFIX/src"
 VERSIONS_DIR="$PREFIX/versions"
 MARKER_FILE="$PREFIX/installed-ref"
 
+# copies to a temp dir first so a failed copy can't destroy a working version
+install_version() {
+    local build_bin_dir="$1" version_dir="$2" build_id="$3"
+    local tmp_dir="${version_dir}.tmp"
+
+    [[ -f "$build_bin_dir/aseprite" ]] || die "expected build output at $build_bin_dir/aseprite, but it's missing"
+
+    rm -rf "$tmp_dir"
+    mkdir -p "$tmp_dir"
+    cp -a "$build_bin_dir/." "$tmp_dir/"
+    echo "$build_id" > "$tmp_dir/.build-id"
+    rm -rf "$version_dir"
+    mv "$tmp_dir" "$version_dir"
+}
+
 link_version() {
     local version_dir="$1"
     local bin="$BIN_DIR/aseprite"
@@ -121,6 +136,16 @@ if [[ -n "$wanted_id" && -f "$MARKER_FILE" && "$wanted_id" == "$(cat "$MARKER_FI
     exit 0
 fi
 
+if [[ -n "$wanted_id" ]]; then
+    wanted_dir="$VERSIONS_DIR/${wanted_id%% *}"
+    if [[ -f "$wanted_dir/.build-id" && "$wanted_id" == "$(cat "$wanted_dir/.build-id")" ]]; then
+        link_version "$wanted_dir"
+        echo "$wanted_id" > "$MARKER_FILE"
+        log_ok "aseprite ${wanted_id%% *} was already built, switched to it -> ${BIN_DIR}/aseprite"
+        exit 0
+    fi
+fi
+
 avail_gb=$(free_space_gb "$PREFIX")
 if [[ -n "$avail_gb" && "$avail_gb" -lt 8 ]]; then
     log_warn "only ~${avail_gb}GB free under $PREFIX, the build typically needs 5-10GB"
@@ -144,13 +169,7 @@ build_aseprite "$SOURCE_DIR" "$SKIA_DIR" "$BUILD_TYPE" "$JOBS"
 
 log_step "installing"
 version_dir="$VERSIONS_DIR/$RESOLVED_REF"
-build_bin_dir="$SOURCE_DIR/build/bin"
-[[ -f "$build_bin_dir/aseprite" ]] || die "expected build output at $build_bin_dir/aseprite, but it's missing"
-
-rm -rf "$version_dir"
-mkdir -p "$version_dir"
-cp -a "$build_bin_dir/." "$version_dir/"
-
+install_version "$SOURCE_DIR/build/bin" "$version_dir" "$build_id"
 link_version "$version_dir"
 echo "$build_id" > "$MARKER_FILE"
 
